@@ -246,7 +246,7 @@ export default function App() {
       }
       stopStudy();
     };
-  }, [activeRoom, session, profile, startStudy]);
+  }, [activeRoom, session, profile, startStudy, stopStudy]);
 
   const leaveRoom = () => {
     if (jitsiApi.current) {
