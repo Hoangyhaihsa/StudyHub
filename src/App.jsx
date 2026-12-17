@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { createClient } from '@supabase/supabase-js';
 import {
   BookOpen, Clock3, LogOut, Plus, Users, Trophy, Video, Copy,
-  DoorOpen, PauseCircle, PlayCircle, ShieldCheck, Sparkles, X
+  DoorOpen, ShieldCheck, Sparkles, X, Maximize2, Minimize2, Expand
 } from 'lucide-react';
 import './styles.css';
 
@@ -42,6 +42,9 @@ export default function App() {
   const [notice, setNotice] = useState('');
   const [error, setError] = useState('');
   const callNode = useRef(null);
+  const callFrameRef = useRef(null);
+  const [callExpanded, setCallExpanded] = useState(false);
+  const [isFullscreen, setIsFullscreen] = useState(false);
   const jitsiApi = useRef(null);
   const activeStudyRef = useRef(null);
 
@@ -77,6 +80,21 @@ export default function App() {
     });
     return () => data.subscription.unsubscribe();
   }, [loadDashboard]);
+
+  useEffect(() => {
+    const syncFullscreen = () => setIsFullscreen(Boolean(document.fullscreenElement));
+    document.addEventListener('fullscreenchange', syncFullscreen);
+    return () => document.removeEventListener('fullscreenchange', syncFullscreen);
+  }, []);
+
+  const toggleFullscreen = async () => {
+    try {
+      if (!document.fullscreenElement) await callFrameRef.current?.requestFullscreen?.();
+      else await document.exitFullscreen?.();
+    } catch {
+      setError('Trình duyệt không cho phép mở toàn màn hình. Hãy thử lại.');
+    }
+  };
 
   useEffect(() => {
     if (!activeStudy?.started_at) return;
@@ -221,7 +239,7 @@ export default function App() {
         width: '100%',
         height: '100%',
         userInfo: { displayName: profile?.display_name || 'StudyHub member' },
-        configOverwrite: { prejoinPageEnabled: false, startWithAudioMuted: false, startWithVideoMuted: false },
+        configOverwrite: { prejoinPageEnabled: false, enableLobby: false, lobby: { enabled: false }, startWithAudioMuted: false, startWithVideoMuted: false },
         interfaceConfigOverwrite: { SHOW_JITSI_WATERMARK: false, SHOW_BRAND_WATERMARK: false, TOOLBAR_BUTTONS: ['microphone', 'camera', 'desktop', 'chat', 'raisehand', 'tileview', 'hangup'] }
       });
       jitsiApi.current = api;
@@ -295,7 +313,7 @@ export default function App() {
     {notice && <div className="alert success global-alert">{notice}<button onClick={() => setNotice('')}><X size={15}/></button></div>}
     {activeRoom ? <section className="call-layout">
       <div className="call-heading"><div><p className="eyebrow">PHÒNG ĐANG THAM GIA</p><h2>{activeRoom.name}</h2><p className="muted">Mã phòng: <b>{activeRoom.invite_code}</b></p></div><button className="secondary" onClick={leaveRoom}><DoorOpen size={17}/> Rời phòng</button></div>
-      <div className="call-frame"><div className="call-topline"><span><span className="live-dot"></span> Phòng gọi StudyHub</span><span className="call-timer"><Clock3 size={16}/>{formatTime(elapsed)}</span></div><div className="jitsi-container" ref={callNode}></div></div>
+      <div ref={callFrameRef} className={'call-frame' + (callExpanded ? ' call-frame-expanded' : '')}><div className="call-topline"><span><span className="live-dot"></span> Phòng gọi StudyHub</span><div className="call-actions"><span className="call-timer"><Clock3 size={16}/>{formatTime(elapsed)}</span><button className="call-view-button" type="button" onClick={() => setCallExpanded(v => !v)} title={callExpanded ? 'Thu nhỏ khung gọi' : 'Phóng to khung gọi'}>{callExpanded ? <Minimize2 size={16}/> : <Expand size={16}/>}<span>{callExpanded ? 'Thu nhỏ' : 'Phóng to'}</span></button><button className="call-view-button" type="button" onClick={toggleFullscreen} title={isFullscreen ? 'Thoát toàn màn hình' : 'Toàn màn hình'}>{isFullscreen ? <Minimize2 size={16}/> : <Maximize2 size={16}/>}<span>{isFullscreen ? 'Thoát' : 'Toàn màn hình'}</span></button></div></div><div className="jitsi-container" ref={callNode}></div></div>
       <div className="timer-note"><Clock3 size={18}/><span>{activeStudy ? 'Đang ghi nhận thời gian học của bạn.' : 'Thời gian sẽ bắt đầu tự động khi bạn kết nối vào cuộc gọi.'}</span></div>
     </section> : <>
       <section className="stats-grid">
