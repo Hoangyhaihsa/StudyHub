@@ -49,7 +49,7 @@ export default function App() {
     if (!supabase || !user) return;
     const [p, r, board, stats] = await Promise.all([
       supabase.from('profiles').select('id, display_name').eq('id', user.id).maybeSingle(),
-      supabase.from('rooms').select('id, name, invite_code, created_by, created_at').eq('is_active', true).order('created_at', { ascending: false }).limit(30),
+      supabase.from('rooms').select('id, name, invite_code, jitsi_room, created_by, created_at').eq('is_active', true).order('created_at', { ascending: false }).limit(30),
       supabase.rpc('get_leaderboard', { limit_count: 10 }),
       supabase.rpc('get_my_study_stats')
     ]);
@@ -186,7 +186,7 @@ export default function App() {
     setError('');
   };
 
-  const startStudy = async () => {
+  const startStudy = useCallback(async () => {
     if (!supabase || !activeRoom || !session?.user || activeStudyRef.current) return;
     const { data, error: insertError } = await supabase.from('study_sessions')
       .insert({ user_id: session.user.id, room_id: activeRoom.id, started_at: new Date().toISOString(), last_seen_at: new Date().toISOString() })
@@ -197,9 +197,9 @@ export default function App() {
     }
     setActiveStudy(data);
     activeStudyRef.current = data;
-  };
+  }, [activeRoom, session]);
 
-  const stopStudy = async () => {
+  const stopStudy = useCallback(async () => {
     const current = activeStudyRef.current;
     if (!current || !supabase) return;
     const endedAt = new Date().toISOString();
@@ -207,7 +207,7 @@ export default function App() {
     setActiveStudy(null);
     activeStudyRef.current = null;
     if (session?.user) loadDashboard(session.user);
-  };
+  }, [session, loadDashboard]);
 
   useEffect(() => {
     if (!activeRoom || !session?.user || !callNode.current) return;
