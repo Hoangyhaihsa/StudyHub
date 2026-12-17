@@ -104,6 +104,17 @@ export default function App() {
     return () => window.clearInterval(timer);
   }, [activeStudy]);
 
+  // Backgrounding the browser tab must not be treated as leaving the call.
+  useEffect(() => {
+    const keepCallAlive = () => {
+      if (document.visibilityState === 'visible' && jitsiApi.current) {
+        try { jitsiApi.current.executeCommand('displayName', profile?.display_name || 'StudyHub member'); } catch {}
+      }
+    };
+    document.addEventListener('visibilitychange', keepCallAlive);
+    return () => document.removeEventListener('visibilitychange', keepCallAlive);
+  }, [profile]);
+
   useEffect(() => {
     if (!supabase || !activeStudy?.id) return;
     const heartbeat = window.setInterval(() => {
@@ -258,13 +269,14 @@ export default function App() {
     }
     return () => {
       cancelled = true;
+      // Dispose the embedded call only when the room/session lifecycle changes.
+      // Do not end the study session merely because the page becomes backgrounded.
       if (jitsiApi.current) {
         jitsiApi.current.dispose();
         jitsiApi.current = null;
       }
-      stopStudy();
     };
-  }, [activeRoom, session, profile, startStudy, stopStudy]);
+  }, [activeRoom, session, startStudy, stopStudy]);
 
   const leaveRoom = () => {
     if (jitsiApi.current) {
